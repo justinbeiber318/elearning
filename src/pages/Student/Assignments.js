@@ -17,52 +17,6 @@ import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
 import { apiUrl } from '../../api';
 
-const mockAssignments = [
-  {
-    id: 'mock-1',
-    title: 'Tạo component React đơn giản',
-    course_title: 'React cơ bản',
-    description: 'Tạo component Button tái sử dụng với biến thể và kích thước.',
-    instructions:
-      'Yêu cầu: primary/secondary, sm/md, trạng thái disabled. Nộp link GitHub hoặc file zip.',
-    due_date: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3).toISOString(),
-    submission_status: null,
-    submitted_at: null,
-    score: null,
-    max_score: 10,
-    feedback: null,
-    file_url: null,
-  },
-  {
-    id: 'mock-2',
-    title: 'Luyện tập Array Methods trong JavaScript',
-    course_title: 'JavaScript nâng cao',
-    description: 'Giải 10 bài bằng map/filter/reduce.',
-    instructions: 'Nộp 1 file solutions.js có ghi chú rõ ràng.',
-    due_date: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    submission_status: null,
-    submitted_at: null,
-    score: null,
-    max_score: 10,
-    feedback: null,
-    file_url: null,
-  },
-  {
-    id: 'mock-3',
-    title: 'Bài tập wireframe UI',
-    course_title: 'UI/UX cơ bản',
-    description: 'Thiết kế wireframe cho trang danh sách khóa học.',
-    instructions: 'Nộp PNG/PDF + giải thích ngắn (200-400 chữ).',
-    due_date: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString(),
-    submission_status: 'graded',
-    submitted_at: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
-    score: 8,
-    max_score: 10,
-    feedback: 'Bố cục tốt. Cần cải thiện khoảng cách cho phiên bản mobile.',
-    file_url: null,
-  },
-];
-
 const statusOrder = ['Quá hạn', 'Chưa nộp', 'Đã nộp', 'Đã chấm'];
 
 const getAssignmentStatus = (assignment) => {
@@ -108,12 +62,21 @@ export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState([]);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Tất cả');
-  const userId = localStorage.getItem('userId');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const userId = user?.id;
 
   useEffect(() => {
     const fetchAssignments = async () => {
+      setError('');
+      if (!userId) {
+        setError('Vui lòng đăng nhập để xem bài tập.');
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
       try {
         const response = await fetch(apiUrl(`assignments/student/${userId}`));
@@ -122,9 +85,10 @@ export default function AssignmentsPage() {
         setAssignments(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error('Error fetching assignments:', error);
-        setAssignments(mockAssignments);
+        setError('Không thể tải bài tập. Vui lòng thử lại sau.');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchAssignments();
@@ -207,7 +171,9 @@ export default function AssignmentsPage() {
         </div>
       </Card>
 
-      {loading ? (
+      {error ? (
+        <Card className="p-6 border border-rose-400/20 bg-rose-400/5 text-rose-200">{error}</Card>
+      ) : loading ? (
         <Card className="p-10 text-center text-slate-400">Đang tải dữ liệu...</Card>
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center">
@@ -238,7 +204,21 @@ export default function AssignmentsPage() {
       )}
 
       {selectedAssignment && (
-        <AssignmentDrawer assignment={selectedAssignment} onClose={() => setSelectedAssignment(null)} />
+        <AssignmentDrawer
+          assignment={selectedAssignment}
+          userId={userId}
+          onSubmitted={(submission) => {
+            setAssignments((current) =>
+              current.map((item) =>
+                item.id === selectedAssignment.id
+                  ? { ...item, submission_status: 'submitted', submitted_at: submission.submitted_at }
+                  : item
+              )
+            );
+            setSelectedAssignment(null);
+          }}
+          onClose={() => setSelectedAssignment(null)}
+        />
       )}
     </div>
   );
@@ -292,13 +272,14 @@ function AssignmentCard({ assignment, onOpen }) {
   );
 }
 
-function AssignmentDrawer({ assignment, onClose }) {
+function AssignmentDrawer({ assignment, userId, onSubmitted, onClose }) {
   const status = getAssignmentStatus(assignment);
   const [submitType, setSubmitType] = useState('file'); // file | link | text
   const [submitLink, setSubmitLink] = useState('');
   const [submitText, setSubmitText] = useState('');
   const [submitNote, setSubmitNote] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const canSubmit =
     (submitType === 'file' && !!selectedFile) ||
@@ -463,14 +444,36 @@ function AssignmentDrawer({ assignment, onClose }) {
               <Button
                 variant="primary"
                 className="flex-1"
-                disabled={!canSubmit}
-                onClick={() => {
-                  // UI-only for now: backend upload/submission endpoint not wired in this repo.
-                  // We can implement it once you confirm API shape + storage strategy.
-                  onClose();
+                disabled={!canSubmit || submitting || !userId}
+                onClick={async () => {
+                  setSubmitting(true);
+                  try {
+                    const formData = new FormData();
+                    formData.append('submission_notes', submitNote);
+                    if (submitType === 'file' && selectedFile) {
+                      formData.append('file', selectedFile);
+                    } else if (submitType === 'link') {
+                      formData.append('submitted_file_url', submitLink);
+                    } else {
+                      formData.append('submitted_code', submitText);
+                    }
+
+                    const response = await fetch(
+                      apiUrl(`assignments/${assignment.id}/student/${userId}/submit`),
+                      { method: 'POST', body: formData }
+                    );
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || data.message || 'Khong the nop bai');
+                    onSubmitted(data.submission || { submitted_at: new Date().toISOString() });
+                  } catch (error) {
+                    console.error('Loi nop bai:', error);
+                    alert(error.message);
+                  } finally {
+                    setSubmitting(false);
+                  }
                 }}
               >
-                Nộp bài
+                {submitting ? 'Dang nop...' : 'Nop bai'}
               </Button>
             )}
             {assignment.file_url && (

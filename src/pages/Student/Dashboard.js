@@ -1,16 +1,37 @@
 import StatCard from '../../components/common/display/StatCard';
 import StudentCourseCard from '../../components/student/StudentCourseCard';
+import { useEffect, useState } from 'react';
+import { apiUrl } from '../../api';
 
 export default function StudentDashboard() {
-  const stats = [
-    { title: 'Khóa học', value: 5 },
-    { title: 'Bài học', value: 42 },
-    { title: 'Chứng chỉ', value: 2 },
-  ];
+  const [courses, setCourses] = useState([]);
+  const [error, setError] = useState('');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-  const courses = [
-    { id: 1, title: 'React cơ bản', progress: 68 },
-    { id: 2, title: 'JavaScript nâng cao', progress: 42 },
+  useEffect(() => {
+    const fetchCourses = async () => {
+      if (!user?.id) {
+        setError('Vui lòng đăng nhập để xem tiến độ học tập.');
+        return;
+      }
+      try {
+        const response = await fetch(apiUrl(`courses/student/${user.id}`));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        setCourses(Array.isArray(data.courses) ? data.courses : []);
+      } catch (fetchError) {
+        console.error('Loi tai tong quan hoc vien:', fetchError);
+        setError('Không thể tải dữ liệu khóa học. Vui lòng thử lại sau.');
+      }
+    };
+    fetchCourses();
+  }, [user?.id]);
+
+  const completedLessons = courses.reduce((sum, course) => sum + Number(course.lessons || 0), 0);
+  const stats = [
+    { title: 'Khóa học', value: courses.length },
+    { title: 'Bài học đã hoàn thành', value: completedLessons },
+    { title: 'Chứng chỉ', value: courses.filter((course) => course.progress >= 100).length },
   ];
 
   return (
@@ -37,6 +58,8 @@ export default function StudentDashboard() {
           <StatCard key={item.title} title={item.title} value={item.value} />
         ))}
       </section>
+
+      {error && <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-rose-200">{error}</p>}
 
       <section className="space-y-5">
         <div className="flex items-center justify-between">

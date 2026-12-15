@@ -149,6 +149,27 @@ export default function LessonPage() {
               )}
             </header>
 
+            <section className="grid gap-4 rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-400/10 to-white/5 p-6 md:grid-cols-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-amber-300">Mục tiêu hoạt động</p>
+                <p className="mt-2 text-sm leading-6 text-slate-200">
+                  Sau bài học, người học có thể giải thích kiến thức trọng tâm và vận dụng vào bài thực hành.
+                </p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-sky-300">Nhiệm vụ</p>
+                <p className="mt-2 text-sm leading-6 text-slate-200">
+                  Đọc học liệu, xem video, chạy thử code và hoàn thành bài thực hành.
+                </p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] text-emerald-300">Sản phẩm đánh giá</p>
+                <p className="mt-2 text-sm leading-6 text-slate-200">
+                  Đoạn code đã chạy, kết quả test case và trạng thái hoàn thành bài học.
+                </p>
+              </div>
+            </section>
+
             {lesson.video_url && (
               <video
                 key={lesson.id}
@@ -200,7 +221,7 @@ export default function LessonPage() {
               </p>
             )}
 
-            <CodePracticePanel practice={lesson.practice} />
+            <CodePracticePanel practice={lesson.practice} lessonId={lesson.id} />
 
             {error && (
               <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-red-300">

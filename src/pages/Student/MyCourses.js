@@ -1,42 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import StudentCourseCard from '../../components/student/StudentCourseCard';
 import ScrollRevealAnimation from '../../animations/ScrollRevealAnimation';
+import { apiUrl } from '../../api';
 
 export default function MyCourses() {
   const [search, setSearch] = useState('');
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-  const courses = [
-    {
-      id: 1,
-      title: 'React cho người mới bắt đầu',
-      progress: 60,
-      lessons: 12,
-      totalLessons: 20,
-      instructor: 'Huy',
-      duration: '8h 30m',
-      level: 'Người mới bắt đầu',
-    },
-    {
-      id: 2,
-      title: 'JavaScript nâng cao',
-      progress: 30,
-      lessons: 6,
-      totalLessons: 20,
-      instructor: 'Hải',
-      duration: '12h 10m',
-      level: 'Nâng cao',
-    },
-    {
-      id: 3,
-      title: 'UI/UX thiết kế chuyên sâu',
-      progress: 100,
-      lessons: 18,
-      totalLessons: 18,
-      instructor: 'Hoàng',
-      duration: '6h 45m',
-      level: 'Tất cả cấp độ',
-    },
-  ];
+  useEffect(() => {
+    if (!user?.id) {
+      setError('Vui lòng đăng nhập để xem khóa học.');
+      setLoading(false);
+      return;
+    }
+    fetch(apiUrl(`courses/student/${user.id}`))
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => setCourses(Array.isArray(data.courses) ? data.courses : []))
+      .catch((fetchError) => {
+        console.error('Loi tai khoa hoc cua hoc vien:', fetchError);
+        setError('Không thể tải khóa học. Vui lòng thử lại sau.');
+      })
+      .finally(() => setLoading(false));
+  }, [user?.id]);
 
   const filteredCourses = courses.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
 
@@ -74,6 +65,11 @@ export default function MyCourses() {
         </div>
       </div>
 
+      {loading ? (
+        <p className="text-slate-400">Đang tải khóa học...</p>
+      ) : error ? (
+        <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-rose-200">{error}</p>
+      ) : (
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {filteredCourses.map((course) => (
           <ScrollRevealAnimation key={course.id}>
@@ -81,8 +77,9 @@ export default function MyCourses() {
           </ScrollRevealAnimation>
         ))}
       </div>
+      )}
 
-      {filteredCourses.length === 0 && <p className="text-slate-400 text-sm">Không tìm thấy khóa học nào.</p>}
+      {!loading && !error && filteredCourses.length === 0 && <p className="text-slate-400 text-sm">Không tìm thấy khóa học nào.</p>}
     </div>
   );
 }

@@ -5,8 +5,10 @@ const getStudentAssignments = async (req, res) => {
   try {
     const { userId } = req.params;
     const query = `
-      SELECT a.*, c.title as course_title, 
-             asub.id as submission_id, asub.status as submission_status, asub.score
+      SELECT a.*, c.title as course_title, asub.id as submission_id,
+             asub.status as submission_status, asub.score, asub.feedback,
+             asub.submitted_at, asub.submitted_code, asub.submitted_file_url,
+             asub.submission_notes
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
       LEFT JOIN assignment_submissions asub ON a.id = asub.assignment_id AND asub.student_id = $1
@@ -55,7 +57,10 @@ const getAssignmentDetail = async (req, res) => {
 const submitAssignment = async (req, res) => {
   try {
     const { assignmentId, userId } = req.params;
-    const { submitted_code, submitted_file_url, submission_notes } = req.body;
+    const { submitted_code, submission_notes } = req.body;
+    const submitted_file_url = req.file
+      ? `/uploads/${req.file.filename}`
+      : req.body.submitted_file_url;
 
     // Check if submission already exists
     const checkQuery = `
@@ -68,7 +73,7 @@ const submitAssignment = async (req, res) => {
       // Update existing submission
       const updateQuery = `
         UPDATE assignment_submissions 
-        SET submitted_code = $1, submitted_file_url = $2, submission_notes = $3, submitted_at = CURRENT_TIMESTAMP, status = 'submitted'
+          SET submitted_code = $1, submitted_file_url = $2, submission_notes = $3, submitted_at = CURRENT_TIMESTAMP, status = 'submitted'
         WHERE assignment_id = $4 AND student_id = $5
         RETURNING *
       `;
@@ -109,20 +114,61 @@ const getAssignmentSubmissions = async (req, res) => {
   }
 };
 
+const getMentorSubmissions = async (req, res) => {
+  try {
+    const { mentorId } = req.params;
+    const result = await pool.query(
+      `
+        SELECT asub.*, u.full_name, u.email, a.title AS assignment_title,
+               a.max_score, c.title AS course_title
+        FROM assignment_submissions asub
+        JOIN assignments a ON a.id = asub.assignment_id
+        JOIN courses c ON c.id = a.course_id
+        JOIN users u ON u.id = asub.student_id
+        WHERE a.mentor_id = $1 AND asub.status IN ('submitted', 'graded', 'returned')
+        ORDER BY asub.submitted_at DESC
+      `,
+      [mentorId]
+    );
+    return res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching mentor submissions:', error);
+    return res.status(500).json({ error: 'Failed to fetch mentor submissions' });
+  }
+};
+
 // GRADE assignment submission
 const gradeSubmission = async (req, res) => {
   try {
     const { submissionId } = req.params;
     const { score, feedback, gradedById } = req.body;
-    
+    const numericScore = Number(score);
+    if (!Number.isFinite(numericScore) || numericScore < 0) {
+      return res.status(400).json({ error: 'A valid non-negative score is required' });
+    }
+
+    const assignmentResult = await pool.query(
+      'SELECT a.max_score FROM assignments a JOIN assignment_submissions s ON s.assignment_id = a.id WHERE s.id = $1',
+      [submissionId]
+    );
+    if (assignmentResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Submission not found' });
+    }
+    if (numericScore > Number(assignmentResult.rows[0].max_score)) {
+      return res.status(400).json({ error: 'Score cannot exceed the assignment maximum' });
+    }
+
     const query = `
       UPDATE assignment_submissions 
       SET score = $1, feedback = $2, graded_by = $3, graded_at = CURRENT_TIMESTAMP, status = 'graded'
       WHERE id = $4
       RETURNING *
     `;
-    const result = await pool.query(query, [score, feedback, gradedById, submissionId]);
-    res.json({ message: 'Assignment graded', submission: result.rows[0] });
+    const result = await pool.query(query, [numericScore, feedback, gradedById, submissionId]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Submission not found' });
+    }
+    return res.json({ message: 'Assignment graded', submission: result.rows[0] });
   } catch (error) {
     console.error('Error grading submission:', error);
     res.status(500).json({ error: 'Failed to grade submission' });
@@ -152,6 +198,7 @@ module.exports = {
   getAssignmentDetail,
   submitAssignment,
   getAssignmentSubmissions,
+  getMentorSubmissions,
   gradeSubmission,
   createAssignment
 };

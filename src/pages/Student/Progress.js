@@ -1,24 +1,30 @@
+import { useEffect, useState } from 'react';
+import { apiUrl } from '../../api';
+
 export default function Progress() {
-  const courses = [
-    {
-      name: 'React đơn giản',
-      progress: 70,
-      lessonsCompleted: 14,
-      totalLessons: 20,
-    },
-    {
-      name: 'JavaScript nâng cao',
-      progress: 45,
-      lessonsCompleted: 9,
-      totalLessons: 20,
-    },
-    {
-      name: 'UI/UX thiết kế chuyên sâu',
-      progress: 90,
-      lessonsCompleted: 18,
-      totalLessons: 20,
-    },
-  ];
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+
+  useEffect(() => {
+    if (!user?.id) {
+      setError('Vui lòng đăng nhập để xem tiến độ.');
+      setLoading(false);
+      return;
+    }
+    fetch(apiUrl(`courses/student/${user.id}/progress`))
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => setCourses(Array.isArray(data.courses) ? data.courses : []))
+      .catch((fetchError) => {
+        console.error('Loi tai tien do:', fetchError);
+        setError('Không thể tải tiến độ. Vui lòng thử lại sau.');
+      })
+      .finally(() => setLoading(false));
+  }, [user?.id]);
 
   return (
     <div className="space-y-10">
@@ -27,11 +33,18 @@ export default function Progress() {
         <h1 className="text-4xl font-bold text-white">Tiến độ của tôi</h1>
       </div>
 
+      {loading ? (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-slate-400">Dang tai tien do...</div>
+      ) : error ? (
+        <div className="rounded-2xl border border-rose-400/20 bg-rose-400/5 p-6 text-rose-200">{error}</div>
+      ) : courses.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-slate-400">Chua co khoa hoc dang hoc.</div>
+      ) : (
       <div className="space-y-6">
         {courses.map((course) => (
-          <div key={course.name} className="rounded-2xl border border-white/10 bg-white/5 p-6">
+          <div key={course.id} className="rounded-2xl border border-white/10 bg-white/5 p-6">
             <div className="flex justify-between text-white font-semibold">
-              <span>{course.name}</span>
+              <span>{course.title}</span>
               <span>{course.progress}%</span>
             </div>
 
@@ -45,6 +58,7 @@ export default function Progress() {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

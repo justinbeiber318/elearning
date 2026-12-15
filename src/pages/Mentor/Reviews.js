@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   FilePenLine,
@@ -7,30 +8,7 @@ import {
   ArrowUpRight,
   MessageSquareMore,
 } from "lucide-react";
-
-const reviews = [
-  {
-    id: 1,
-    student: "Nguyễn Văn A",
-    assignment: "React Todo App",
-    course: "React Basic",
-    status: "Chờ chấm",
-  },
-  {
-    id: 2,
-    student: "Trần Thị B",
-    assignment: "Data Cleaning Exercise",
-    course: "Python Data Science",
-    status: "Đã phản hồi",
-  },
-  {
-    id: 3,
-    student: "Lê Văn C",
-    assignment: "JS Closure Practice",
-    course: "JavaScript Advanced",
-    status: "Chờ chấm",
-  },
-];
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -46,8 +24,68 @@ const fadeUp = {
 };
 
 export default function MentorReviews() {
-  const pending = reviews.filter((item) => item.status === "Chờ chấm").length;
-  const reviewed = reviews.filter((item) => item.status === "Đã phản hồi").length;
+  const [reviews, setReviews] = useState([]);
+  const [selectedReview, setSelectedReview] = useState(null);
+  const [score, setScore] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const mentorId = user?.id;
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      if (!mentorId) {
+        setError("Vui lòng đăng nhập bằng tài khoản mentor.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(apiUrl(`assignments/mentor/${mentorId}/submissions`));
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Không thể tải bài nộp.");
+        setReviews(Array.isArray(data) ? data : []);
+      } catch (fetchError) {
+        console.error("Lỗi tải bài nộp cần chấm:", fetchError);
+        setError(fetchError.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReviews();
+  }, [mentorId]);
+
+  const pending = reviews.filter((item) => item.status !== "graded").length;
+  const reviewed = reviews.filter((item) => item.status === "graded").length;
+
+  const submitGrade = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(apiUrl(`assignments/${selectedReview.id}/grade`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ score: Number(score), feedback, gradedById: mentorId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể lưu đánh giá.");
+      setReviews((current) =>
+        current.map((item) => (item.id === selectedReview.id ? { ...item, ...data.submission } : item))
+      );
+      setSelectedReview(null);
+      setScore("");
+      setFeedback("");
+    } catch (submitError) {
+      console.error("Lỗi chấm bài:", submitError);
+      setError(submitError.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="relative overflow-hidden space-y-8 text-white">
@@ -150,7 +188,11 @@ export default function MentorReviews() {
               </tr>
             </thead>
             <tbody>
-              {reviews.map((item, index) => (
+              {loading ? (
+                <tr><td className="px-6 py-6 text-white/60" colSpan={5}>Đang tải bài nộp...</td></tr>
+              ) : reviews.length === 0 ? (
+                <tr><td className="px-6 py-6 text-white/60" colSpan={5}>Chưa có bài nộp cần phản hồi.</td></tr>
+              ) : reviews.map((item, index) => (
                 <motion.tr
                   key={item.id}
                   initial="hidden"
@@ -160,23 +202,30 @@ export default function MentorReviews() {
                   variants={fadeUp}
                   className="border-t border-white/10"
                 >
-                  <td className="px-6 py-4">{item.student}</td>
-                  <td className="px-6 py-4">{item.assignment}</td>
-                  <td className="px-6 py-4">{item.course}</td>
+                  <td className="px-6 py-4">{item.full_name}</td>
+                  <td className="px-6 py-4">{item.assignment_title}</td>
+                  <td className="px-6 py-4">{item.course_title}</td>
                   <td className="px-6 py-4">
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        item.status === "Chờ chấm"
+                        item.status !== "graded"
                           ? "bg-amber-400/15 text-amber-300"
                           : "bg-emerald-400/15 text-emerald-300"
                       }`}
                     >
-                      {item.status}
+                      {item.status === "graded" ? "Đã phản hồi" : "Chờ chấm"}
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <button className="inline-flex items-center gap-2 text-amber-400 hover:underline">
-                      Mở bài tập
+                    <button
+                      onClick={() => {
+                        setSelectedReview(item);
+                        setScore(item.score ?? "");
+                        setFeedback(item.feedback ?? "");
+                      }}
+                      className="inline-flex items-center gap-2 text-amber-400 hover:underline"
+                    >
+                      {item.status === "graded" ? "Xem / sửa" : "Mở bài tập"}
                       <ArrowUpRight size={15} />
                     </button>
                   </td>
@@ -185,6 +234,62 @@ export default function MentorReviews() {
             </tbody>
           </table>
         </div>
+        {error && <p className="mt-4 text-sm text-rose-300">{error}</p>}
+
+        {selectedReview && (
+          <form onSubmit={submitGrade} className="mt-6 grid gap-4 rounded-2xl border border-white/10 bg-[#0b1220]/70 p-5">
+            <div>
+              <h3 className="font-semibold">{selectedReview.assignment_title} · {selectedReview.full_name}</h3>
+              <p className="mt-1 text-sm text-white/60">{selectedReview.course_title}</p>
+              {selectedReview.submitted_file_url && (
+                <a
+                  className="mt-2 inline-block text-sm text-cyan-300 underline"
+                  href={selectedReview.submitted_file_url.startsWith("http")
+                    ? selectedReview.submitted_file_url
+                    : `${apiUrl("").replace(/\/api\/?$/, "")}${selectedReview.submitted_file_url}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Mở tệp bài nộp
+                </a>
+              )}
+              {selectedReview.submitted_code && (
+                <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-3 text-sm text-slate-200">
+                  {selectedReview.submitted_code}
+                </pre>
+              )}
+            </div>
+            <label className="grid gap-2 text-sm text-white/70">
+              Điểm (tối đa {selectedReview.max_score})
+              <input
+                type="number"
+                min="0"
+                max={selectedReview.max_score}
+                required
+                value={score}
+                onChange={(event) => setScore(event.target.value)}
+                className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2 text-white"
+              />
+            </label>
+            <label className="grid gap-2 text-sm text-white/70">
+              Nhận xét và hướng cải thiện
+              <textarea
+                value={feedback}
+                onChange={(event) => setFeedback(event.target.value)}
+                rows={4}
+                className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2 text-white"
+              />
+            </label>
+            <div className="flex gap-3">
+              <button disabled={saving} className="rounded-xl bg-amber-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">
+                {saving ? "Đang lưu..." : "Lưu phản hồi"}
+              </button>
+              <button type="button" onClick={() => setSelectedReview(null)} className="rounded-xl border border-white/10 px-4 py-2 text-white/70">
+                Đóng
+              </button>
+            </div>
+          </form>
+        )}
       </motion.div>
 
       <motion.div
