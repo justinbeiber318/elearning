@@ -2,15 +2,6 @@ require("dotenv").config({ path: require("path").resolve(__dirname, "../../.env"
 const db = require("../config/db");
 const courses = require("../data/coursesData");
 
-function query(sql, values = []) {
-  return new Promise((resolve, reject) => {
-    db.query(sql, values, (err, results) => {
-      if (err) reject(err);
-      else resolve(results);
-    });
-  });
-}
-
 function detectLanguageFromCourse(course) {
   const slug = (course.slug || "").toLowerCase();
 
@@ -28,7 +19,7 @@ async function seedCourses() {
     console.log("Bat dau seed du lieu...");
 
     for (const course of courses) {
-      const courseResult = await query(
+      const courseResult = await db.query(
         `
         INSERT INTO courses
         (
@@ -46,19 +37,20 @@ async function seedCourses() {
           image,
           preview_video
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-          title = VALUES(title),
-          category = VALUES(category),
-          price = VALUES(price),
-          students_count = VALUES(students_count),
-          lessons_count = VALUES(lessons_count),
-          duration = VALUES(duration),
-          level = VALUES(level),
-          rating = VALUES(rating),
-          description = VALUES(description),
-          image = VALUES(image),
-          preview_video = VALUES(preview_video)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        ON CONFLICT (course_code) DO UPDATE SET
+          title = EXCLUDED.title,
+          category = EXCLUDED.category,
+          price = EXCLUDED.price,
+          students_count = EXCLUDED.students_count,
+          lessons_count = EXCLUDED.lessons_count,
+          duration = EXCLUDED.duration,
+          level = EXCLUDED.level,
+          rating = EXCLUDED.rating,
+          description = EXCLUDED.description,
+          image = EXCLUDED.image,
+          preview_video = EXCLUDED.preview_video
+        RETURNING id
         `,
         [
           course.id,
@@ -77,24 +69,13 @@ async function seedCourses() {
         ]
       );
 
-      let courseId;
-
-      const existingCourse = await query(
-        `SELECT id FROM courses WHERE course_code = ? LIMIT 1`,
-        [course.id]
-      );
-
-      if (existingCourse.length > 0) {
-        courseId = existingCourse[0].id;
-      } else {
-        courseId = courseResult.insertId;
-      }
+      const courseId = courseResult.rows[0].id;
 
       if (Array.isArray(course.curriculum)) {
         for (let i = 0; i < course.curriculum.length; i++) {
           const lesson = course.curriculum[i];
 
-          await query(
+          const lessonResult = await db.query(
             `
             INSERT INTO lessons
             (
@@ -107,14 +88,16 @@ async function seedCourses() {
               lesson_order,
               has_practice
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-              title = VALUES(title),
-              duration = VALUES(duration),
-              video_url = VALUES(video_url),
-              content = VALUES(content),
-              lesson_order = VALUES(lesson_order),
-              has_practice = VALUES(has_practice)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            ON CONFLICT (lesson_code) DO UPDATE SET
+              course_id = EXCLUDED.course_id,
+              title = EXCLUDED.title,
+              duration = EXCLUDED.duration,
+              video_url = EXCLUDED.video_url,
+              content = EXCLUDED.content,
+              lesson_order = EXCLUDED.lesson_order,
+              has_practice = EXCLUDED.has_practice
+            RETURNING id
             `,
             [
               lesson.id,
@@ -124,19 +107,14 @@ async function seedCourses() {
               lesson.videoUrl || "",
               lesson.content || "",
               i + 1,
-              lesson.practice ? 1 : 0,
+              Boolean(lesson.practice),
             ]
           );
 
-          const lessonRow = await query(
-            `SELECT id FROM lessons WHERE lesson_code = ? LIMIT 1`,
-            [lesson.id]
-          );
-
-          const lessonId = lessonRow[0].id;
+          const lessonId = lessonResult.rows[0].id;
 
           if (lesson.practice) {
-            const practiceResult = await query(
+            const practiceResult = await db.query(
               `
               INSERT INTO lesson_practices
               (
@@ -145,11 +123,12 @@ async function seedCourses() {
                 starter_code,
                 expected_keyword
               )
-              VALUES (?, ?, ?, ?)
-              ON DUPLICATE KEY UPDATE
-                language = VALUES(language),
-                starter_code = VALUES(starter_code),
-                expected_keyword = VALUES(expected_keyword)
+              VALUES ($1, $2, $3, $4)
+              ON CONFLICT (lesson_id) DO UPDATE SET
+                language = EXCLUDED.language,
+                starter_code = EXCLUDED.starter_code,
+                expected_keyword = EXCLUDED.expected_keyword
+              RETURNING id
               `,
               [
                 lessonId,
@@ -159,27 +138,16 @@ async function seedCourses() {
               ]
             );
 
-            let practiceId;
+            const practiceId = practiceResult.rows[0].id;
 
-            const existingPractice = await query(
-              `SELECT id FROM lesson_practices WHERE lesson_id = ? LIMIT 1`,
-              [lessonId]
-            );
-
-            if (existingPractice.length > 0) {
-              practiceId = existingPractice[0].id;
-            } else {
-              practiceId = practiceResult.insertId;
-            }
-
-            await query(
-              `DELETE FROM practice_test_cases WHERE practice_id = ?`,
+            await db.query(
+              `DELETE FROM practice_test_cases WHERE practice_id = $1`,
               [practiceId]
             );
 
             if (Array.isArray(lesson.practice.testCases)) {
               for (const testCase of lesson.practice.testCases) {
-                await query(
+                await db.query(
                   `
                   INSERT INTO practice_test_cases
                   (
@@ -187,7 +155,7 @@ async function seedCourses() {
                     input_text,
                     expected_text
                   )
-                  VALUES (?, ?, ?)
+                  VALUES ($1, $2, $3)
                   `,
                   [
                     practiceId,
