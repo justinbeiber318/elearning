@@ -1,0 +1,21 @@
+{
+  "feature_cols": [
+    "risk_score",
+    "inactive_days",
+    "login_count",
+    "login_7d",
+    "session_count",
+    "session_7d",
+    "total_learning_time",
+    "learning_time_7d",
+    "submission_count",
+    "passed_count",
+    "failed_count",
+    "completion_rate"
+  ],
+  "target": "target_high_risk_7d",
+  "model_type": "LogisticRegression",
+  "train_rows": 46,
+  "positive_ratio": 0.8478260869565217,
+  "threshold_note": "probability >= 0.5 => high risk in next 7 days"
+}
