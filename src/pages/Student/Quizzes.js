@@ -141,12 +141,21 @@ export default function QuizzesPage() {
   const [quizzes, setQuizzes] = useState([]);
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [takeMode, setTakeMode] = useState(false);
-  const userId = localStorage.getItem('userId');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const userId = user?.id;
 
   useEffect(() => {
     const fetchQuizzes = async () => {
+      if (!userId) {
+        setLoadError('Vui lòng đăng nhập để xem bài kiểm tra.');
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
+      setLoadError('');
       try {
         const response = await fetch(apiUrl(`quizzes/student/${userId}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -155,8 +164,10 @@ export default function QuizzesPage() {
       } catch (error) {
         console.error('Error fetching quizzes:', error);
         setQuizzes(mockQuizzes);
+        setLoadError('Không thể tải bài kiểm tra từ máy chủ; đang hiển thị dữ liệu minh họa.');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchQuizzes();
@@ -178,6 +189,12 @@ export default function QuizzesPage() {
       <div className="mb-10">
         <SectionTitle title="Bài kiểm tra" subtitle="Làm bài kiểm tra để củng cố kiến thức" />
       </div>
+
+      {loadError && (
+        <Card className="mb-6 border border-amber-400/20 bg-amber-400/5 p-4 text-amber-200">
+          {loadError}
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         <StatCard label="Tổng số" value={quizzes.length} icon={<AlertCircle className="w-8 h-8" />} />
@@ -286,7 +303,47 @@ function QuizCard({ quiz, onSelect, disabled }) {
 }
 
 function QuizDetailModal({ quiz, takeMode, onClose }) {
-  const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
+  const [detail, setDetail] = useState(quiz);
+  const mockQuestions = Array.isArray(quiz.questions) ? quiz.questions : [];
+  const [submissionError, setSubmissionError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function loadDetail() {
+      if (String(quiz.id).startsWith('mock-')) {
+        setDetail(quiz);
+        return;
+      }
+      try {
+        const response = await fetch(apiUrl(`quizzes/${quiz.id}/detail`));
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Khong the tai cau hoi');
+        if (!active) return;
+        setDetail({
+          ...quiz,
+          ...data.quiz,
+          questions: (data.questions || []).map((question) => ({
+            id: question.id,
+            text: question.question_text,
+            options: (question.options || []).map((option) => ({
+              id: option.id,
+              text: option.option_text,
+              correct: Boolean(option.is_correct),
+            })),
+          })),
+        });
+      } catch (error) {
+        console.error('Loi tai chi tiet quiz:', error);
+        if (active) setSubmissionError(error.message);
+      }
+    }
+    loadDetail();
+    return () => {
+      active = false;
+    };
+  }, [quiz]);
+
+  const questions = Array.isArray(detail.questions) ? detail.questions : mockQuestions;
   const [mode, setMode] = useState(takeMode ? 'take' : 'preview'); // preview | take | result
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState(() => ({})); // { [questionId]: optionId }
@@ -297,13 +354,15 @@ function QuizDetailModal({ quiz, takeMode, onClose }) {
     setCurrentIndex(0);
     setAnswers({});
     setResult(null);
+    setSubmissionError('');
   }, [quiz.id, takeMode]);
 
   const canTake = questions.length > 0 && questions.every((q) => Array.isArray(q.options) && q.options.length > 0);
   const currentQuestion = questions[currentIndex];
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!canTake) return;
+    setSubmissionError('');
     let correctCount = 0;
     for (const q of questions) {
       const selected = answers[q.id];
@@ -311,6 +370,41 @@ function QuizDetailModal({ quiz, takeMode, onClose }) {
       if (selected && correct && selected === correct) correctCount += 1;
     }
     const score = correctCount;
+
+    if (!String(quiz.id).startsWith('mock-')) {
+      try {
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        if (!user?.id) throw new Error('Vui long dang nhap lai truoc khi nop bai');
+
+        const startResponse = await fetch(apiUrl(`quizzes/${quiz.id}/student/${user.id}/start`), {
+          method: 'POST',
+        });
+        const startData = await startResponse.json();
+        if (!startResponse.ok || !startData.attempt?.id) {
+          throw new Error(startData.error || 'Khong the bat dau luot lam bai');
+        }
+
+        const submitResponse = await fetch(apiUrl(`quizzes/${startData.attempt.id}/submit`), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            answers: questions.map((question) => ({
+              question_id: question.id,
+              selected_option_id: answers[question.id],
+            })),
+          }),
+        });
+        const submitData = await submitResponse.json();
+        if (!submitResponse.ok) {
+          throw new Error(submitData.error || 'Khong the luu ket qua bai kiem tra');
+        }
+      } catch (error) {
+        console.error('Loi luu ket qua quiz:', error);
+        setSubmissionError(error.message);
+        return;
+      }
+    }
+
     setResult({ score, maxScore: questions.length, correctCount });
     setMode('result');
   };
@@ -338,6 +432,12 @@ function QuizDetailModal({ quiz, takeMode, onClose }) {
           <Card className="p-4 bg-white/5 border border-white/10 mb-6">
             <p className="text-slate-200">{quiz.description}</p>
           </Card>
+
+          {submissionError && (
+            <p className="mb-4 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
+              {submissionError}
+            </p>
+          )}
 
           {mode === 'preview' && (
             <div className="space-y-4 max-h-[45vh] overflow-y-auto pr-1">

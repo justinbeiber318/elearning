@@ -316,6 +316,7 @@ export default function CourseDetail() {
                       <div className="mt-6">
                         <CodePracticePanel
                           practice={activeLessonDetails.practice}
+                          lessonId={activeLessonDetails.id}
                         />
                       </div>
                     </>

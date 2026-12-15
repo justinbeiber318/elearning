@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const db = require("./config/db");
 
 const authRoutes = require("./routes/auth.routes");
@@ -26,7 +27,8 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      const isVercelOrigin = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin || "");
+      if (!origin || allowedOrigins.includes(origin) || isVercelOrigin) {
         return callback(null, true);
       }
 
@@ -35,6 +37,15 @@ app.use(
   })
 );
 app.use(express.json());
+app.use(
+  "/uploads",
+  express.static(path.resolve(__dirname, "../uploads"), {
+    setHeaders(response) {
+      response.setHeader("Content-Disposition", "attachment");
+      response.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  })
+);
 
 app.get("/", (req, res) => {
   res.send("Backend Node.js dang chay");

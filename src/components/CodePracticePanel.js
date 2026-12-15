@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { apiUrl } from "../api";
 
-export default function CodePracticePanel({ practice }) {
+export default function CodePracticePanel({ practice, lessonId }) {
   const starterCode = practice?.starterCode || practice?.starter_code || "";
   const expectedKeyword =
     practice?.expectedKeyword || practice?.expected_keyword || "";
@@ -18,7 +19,7 @@ export default function CodePracticePanel({ practice }) {
 
   const normalizedCode = useMemo(() => code.replace(/\s/g, "").toLowerCase(), [code]);
 
-  const runCode = () => {
+  const runCode = async () => {
     if (!practice) return;
 
     const expected = expectedKeyword.replace(/\s/g, "").toLowerCase();
@@ -29,7 +30,36 @@ export default function CodePracticePanel({ practice }) {
       return;
     }
 
-    if (expected && normalizedCode.includes(expected)) {
+    if (lessonId) {
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+      if (!user?.id) {
+        setStatus("error");
+        setOutput("Vui lòng đăng nhập để lưu kết quả thực hành.");
+        return;
+      }
+
+      try {
+        const response = await fetch(apiUrl(`practice/${lessonId}/check`), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.id, code }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || `HTTP ${response.status}`);
+        }
+        setStatus(data.passed ? "accepted" : "wrong");
+        setOutput(data.message);
+      } catch (error) {
+        console.error("Loi luu ket qua thuc hanh:", error);
+        setStatus("error");
+        setOutput("Không thể kiểm tra và lưu kết quả. Vui lòng thử lại.");
+      }
+      return;
+    }
+
+    const passed = Boolean(expected && normalizedCode.includes(expected));
+    if (passed) {
       setStatus("accepted");
       setOutput(
         testCases?.map(
