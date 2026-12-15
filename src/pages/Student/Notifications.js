@@ -15,6 +15,7 @@ import {
 import Button from '../../components/common/display/Button';
 import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
+import { apiUrl } from '../../api';
 
 const filterLabels = {
   all: 'Tất cả',
@@ -89,7 +90,7 @@ export default function NotificationsPage() {
     const fetchNotifications = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/notifications/${userId}`);
+        const response = await fetch(apiUrl(`notifications/${userId}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         const list = Array.isArray(data?.notifications) ? data.notifications : [];
@@ -110,7 +111,7 @@ export default function NotificationsPage() {
 
   const markAsRead = async (notificationId) => {
     try {
-      await fetch(`/api/notifications/${notificationId}/read`, { method: 'PUT' });
+      await fetch(apiUrl(`notifications/${notificationId}/read`), { method: 'PUT' });
       setNotifications((prev) => prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n)));
       setUnreadCount((prev) => Math.max(0, prev - 1));
     } catch (error) {
@@ -120,7 +121,7 @@ export default function NotificationsPage() {
 
   const markAllAsRead = async () => {
     try {
-      await fetch(`/api/notifications/${userId}/read-all`, { method: 'PUT' });
+      await fetch(apiUrl(`notifications/${userId}/read-all`), { method: 'PUT' });
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch (error) {
@@ -138,7 +139,7 @@ export default function NotificationsPage() {
     };
 
     try {
-      await fetch(`/api/notifications/${notificationId}`, { method: 'DELETE' });
+      await fetch(apiUrl(`notifications/${notificationId}`), { method: 'DELETE' });
       removeLocal();
     } catch (error) {
       console.error('Error deleting notification:', error);

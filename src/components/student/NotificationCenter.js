@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { apiUrl } from '../../api';
 
 export default function NotificationCenter() {
   const [unreadCount, setUnreadCount] = useState(0);
@@ -12,11 +13,11 @@ export default function NotificationCenter() {
   useEffect(() => {
     const fetchUnreadAndRecent = async () => {
       try {
-        const response = await fetch(`/api/notifications/${userId}/unread-count`);
+        const response = await fetch(apiUrl(`notifications/${userId}/unread-count`));
         const data = await response.json();
         setUnreadCount(data.unread_count || 0);
 
-        const notificationsResponse = await fetch(`/api/notifications/${userId}?limit=5`);
+        const notificationsResponse = await fetch(apiUrl(`notifications/${userId}?limit=5`));
         const notificationsData = await notificationsResponse.json();
         setNotifications(Array.isArray(notificationsData?.notifications) ? notificationsData.notifications : []);
       } catch (error) {

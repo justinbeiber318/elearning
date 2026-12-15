@@ -4,6 +4,7 @@ import StatCard from '../../components/common/display/StatCard';
 import Button from '../../components/common/display/Button';
 import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
+import { apiUrl } from '../../api';
 
 const getQuizStatus = (quiz) => {
   const now = new Date();
@@ -147,7 +148,7 @@ export default function QuizzesPage() {
     const fetchQuizzes = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/quizzes/student/${userId}`);
+        const response = await fetch(apiUrl(`quizzes/student/${userId}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setQuizzes(Array.isArray(data) ? data : []);

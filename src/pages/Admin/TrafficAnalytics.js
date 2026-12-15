@@ -9,6 +9,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import AdminAIChat from "./AdminAIChat";
+import { apiUrl } from "../../api";
 
 export default function TrafficAnalytics() {
   const [data, setData] = useState([]);
@@ -17,7 +18,7 @@ export default function TrafficAnalytics() {
   useEffect(() => {
     const fetchTrafficData = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/analytics/admin/activity");
+        const res = await fetch(apiUrl("analytics/admin/activity"));
         const result = await res.json();
 
         if (result?.success) {

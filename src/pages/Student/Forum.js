@@ -3,6 +3,7 @@ import { MessageSquare, Send, Heart, Pin, Lock, Plus, Search, Sparkles, Flame } 
 import Button from '../../components/common/display/Button';
 import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
+import { apiUrl } from '../../api';
 
 const mockCourses = [
   { id: 1, title: 'React cơ bản' },
@@ -104,7 +105,7 @@ export default function ForumPage() {
   useEffect(() => {
     const loadCourses = async () => {
       try {
-        const res = await fetch(`/api/courses/student/${userId}`);
+        const res = await fetch(apiUrl(`courses/student/${userId}`));
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -123,7 +124,7 @@ export default function ForumPage() {
     const fetchThreads = async () => {
       setLoadingThreads(true);
       try {
-        const response = await fetch(`/api/forum/course/${courseId}/threads`);
+        const response = await fetch(apiUrl(`forum/course/${courseId}/threads`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setThreads(Array.isArray(data) ? data : []);
@@ -144,7 +145,7 @@ export default function ForumPage() {
   const fetchThreadDetail = async (threadId) => {
     setLoadingThreadDetail(true);
     try {
-      const response = await fetch(`/api/forum/thread/${threadId}`);
+      const response = await fetch(apiUrl(`forum/thread/${threadId}`));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       setSelectedThread(data.thread || null);
@@ -163,7 +164,7 @@ export default function ForumPage() {
     if (!newThreadTitle.trim() || !newThreadContent.trim()) return;
 
     try {
-      const res = await fetch('/api/forum/create', {
+      const res = await fetch(apiUrl('forum/create'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -206,7 +207,7 @@ export default function ForumPage() {
     if (!replyText.trim() || !selectedThread) return;
 
     try {
-      const res = await fetch(`/api/forum/thread/${selectedThread.id}/reply`, {
+      const res = await fetch(apiUrl(`forum/thread/${selectedThread.id}/reply`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: replyText, createdById: userId }),
@@ -230,7 +231,7 @@ export default function ForumPage() {
 
   const handleLikeReply = async (replyId) => {
     try {
-      const res = await fetch(`/api/forum/reply/${replyId}/user/${userId}/like`, { method: 'POST' });
+      const res = await fetch(apiUrl(`forum/reply/${replyId}/user/${userId}/like`), { method: 'POST' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (selectedThread) fetchThreadDetail(selectedThread.id);
     } catch (error) {

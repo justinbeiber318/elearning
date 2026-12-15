@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Clock3,
 } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -80,8 +81,8 @@ export default function MentorMyClasses() {
     const fetchClassesData = async () => {
       try {
         const [coursesRes, riskRes] = await Promise.all([
-          fetch("http://localhost:5000/api/courses"),
-          fetch("http://localhost:5000/api/analytics/risk-students"),
+          fetch(apiUrl("courses")),
+          fetch(apiUrl("analytics/risk-students")),
         ]);
 
         const coursesData = await coursesRes.json();

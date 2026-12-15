@@ -15,6 +15,7 @@ import {
 import Button from '../../components/common/display/Button';
 import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
+import { apiUrl } from '../../api';
 
 const mockCalendar = {
   deadlines: [
@@ -100,9 +101,9 @@ export default function CalendarPage() {
       setLoading(true);
       try {
         const [eventsRes, upcomingRes, deadlinesRes] = await Promise.all([
-          fetch(`/api/calendar/student/${userId}/events`),
-          fetch(`/api/calendar/student/${userId}/upcoming`),
-          fetch(`/api/calendar/student/${userId}/deadlines`),
+          fetch(apiUrl(`calendar/student/${userId}/events`)),
+          fetch(apiUrl(`calendar/student/${userId}/upcoming`)),
+          fetch(apiUrl(`calendar/student/${userId}/deadlines`)),
         ]);
 
         if (!eventsRes.ok || !upcomingRes.ok || !deadlinesRes.ok) throw new Error('HTTP error');

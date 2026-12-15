@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { apiUrl } from "../../api";
 
 export default function MentorRiskAlerts() {
   const [riskStudents, setRiskStudents] = useState([]);
@@ -9,8 +10,8 @@ export default function MentorRiskAlerts() {
     const fetchRiskStudents = async () => {
       try {
         const [riskRes, historyRes] = await Promise.all([
-          fetch("http://localhost:5000/api/analytics/risk-students"),
-          fetch("http://localhost:5000/api/analytics/prediction-history?days=7"),
+          fetch(apiUrl("analytics/risk-students")),
+          fetch(apiUrl("analytics/prediction-history?days=7")),
         ]);
 
         const riskData = await riskRes.json();

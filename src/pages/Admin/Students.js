@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Users, ShieldCheck, Trash2, ArrowUpRight } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 22 },
@@ -18,7 +19,7 @@ export default function AdminStudents() {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/users");
+      const res = await fetch(apiUrl("users"));
       const data = await res.json();
 
       if (data.success) {
@@ -39,7 +40,7 @@ export default function AdminStudents() {
     setMessage("");
 
     try {
-      const res = await fetch(`http://localhost:5000/api/users/${userId}/role`, {
+      const res = await fetch(apiUrl(`users/${userId}/role`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -69,7 +70,7 @@ export default function AdminStudents() {
     setMessage("");
 
     try {
-      const res = await fetch(`http://localhost:5000/api/users/${userId}`, {
+      const res = await fetch(apiUrl(`users/${userId}`), {
         method: "DELETE",
       });
 

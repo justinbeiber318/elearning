@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   UserRound,
 } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -29,7 +30,7 @@ export default function MentorStudents() {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/analytics/risk-students");
+        const res = await fetch(apiUrl("analytics/risk-students"));
         const data = await res.json();
 
         if (data?.success) {

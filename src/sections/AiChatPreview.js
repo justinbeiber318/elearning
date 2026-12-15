@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { MessageCircle, Sparkles, X, SendHorizonal } from "lucide-react";
 
+const chatApiUrl = process.env.REACT_APP_CHAT_API_URL;
+
 function ChatBubble({ role = "ai", message, time }) {
   const isAI = role === "ai";
 
@@ -57,13 +59,25 @@ export default function FloatingAiChatBubble() {
     setLoading(true);
 
     try {
+      if (!chatApiUrl) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "ai",
+            message: "Tính năng chat chưa được cấu hình cho môi trường này.",
+            time: "Now",
+          },
+        ]);
+        return;
+      }
+
       const formData = new FormData();
       formData.append("message", text);
 
-      const res = await fetch("http://localhost/chat.php", {
-  method: "POST",
-  body: formData,
-});
+      const res = await fetch(chatApiUrl, {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await res.text();
 

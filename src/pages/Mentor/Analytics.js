@@ -8,6 +8,7 @@ import {
   MessageSquareMore,
   TrendingUp,
 } from "lucide-react";
+import { apiUrl } from "../../api";
 import {
   ResponsiveContainer,
   LineChart,
@@ -145,7 +146,7 @@ export default function MentorAnalytics() {
   useEffect(() => {
     const fetchRiskSummary = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/analytics/risk-summary");
+        const res = await fetch(apiUrl("analytics/risk-summary"));
         const data = await res.json();
 
         if (data?.success) {

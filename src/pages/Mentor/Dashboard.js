@@ -10,6 +10,7 @@ import {
   Activity,
   ArrowUpRight,
 } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -51,8 +52,8 @@ export default function MentorDashboard() {
     const fetchDashboardData = async () => {
       try {
         const [riskRes, recentRes] = await Promise.all([
-          fetch("http://localhost:5000/api/analytics/risk-students"),
-          fetch("http://localhost:5000/api/analytics/admin/recent-activities"),
+          fetch(apiUrl("analytics/risk-students")),
+          fetch(apiUrl("analytics/admin/recent-activities")),
         ]);
 
         const riskData = await riskRes.json();

@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import LessonList from "../../components/common/display/LessonList";
-
-const API_BASE_URL = "http://localhost:5000/api";
+import { apiUrl } from "../../api";
 
 export default function Learn() {
   const { courseId } = useParams();
@@ -24,7 +23,7 @@ export default function Learn() {
       try {
         const query = userId ? `?user_id=${encodeURIComponent(userId)}` : "";
         const response = await fetch(
-          `${API_BASE_URL}/lessons/course/${courseId}${query}`
+          apiUrl(`lessons/course/${courseId}${query}`)
         );
         const data = await response.json();
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Plus, PencilLine, X, ArrowUpRight } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 22 },
@@ -31,7 +32,7 @@ export default function AdminCourses() {
 
   const fetchCourses = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/courses");
+      const res = await fetch(apiUrl("courses"));
       const data = await res.json();
 
       if (data.success) {
@@ -65,7 +66,7 @@ export default function AdminCourses() {
     try {
       setLoading(true);
 
-      const res = await fetch("http://localhost:5000/api/courses", {
+      const res = await fetch(apiUrl("courses"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

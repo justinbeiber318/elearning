@@ -9,6 +9,22 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 3. In `backend`, install dependencies and start the API with `npm install` and `npm run dev`.
 4. In the project root, install dependencies and start the frontend with `npm install` and `npm start`.
 
+## Deploy frontend and backend
+
+### Backend on Render
+
+- Create a Node web service with `backend` as the root directory.
+- Use `npm install` as the build command and `npm start` as the start command.
+- Set `DATABASE_URL` to the PostgreSQL connection URL. Set `DB_SSL=true` only when the database provider requires SSL.
+- Set `CORS_ORIGINS` to the exact Vercel site origin, without a trailing slash.
+- Initialize the database once with `backend/sql/elearning_pg_schema.sql` and seed the course data.
+
+### Frontend on Vercel
+
+- Use the repository root, Create React App, `npm run build`, and `build` as the output directory.
+- Set `REACT_APP_API_URL` to the Render service URL, with or without the `/api` suffix.
+- `REACT_APP_CHAT_API_URL` is optional and is only needed if the separate PHP chatbot is deployed.
+
 ## Available Scripts
 
 In the project directory, you can run:

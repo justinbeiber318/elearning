@@ -15,6 +15,7 @@ import StatCard from '../../components/common/display/StatCard';
 import Button from '../../components/common/display/Button';
 import Card from '../../components/common/display/Card';
 import SectionTitle from '../../components/common/display/SectionTitle';
+import { apiUrl } from '../../api';
 
 const mockAssignments = [
   {
@@ -115,7 +116,7 @@ export default function AssignmentsPage() {
     const fetchAssignments = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/assignments/student/${userId}`);
+        const response = await fetch(apiUrl(`assignments/student/${userId}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setAssignments(Array.isArray(data) ? data : []);

@@ -23,6 +23,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import AdminAIChat from "./AdminAIChat";
+import { apiUrl } from "../../api";
 
 const courseViewsData = [
   { name: "React", views: 1240 },
@@ -142,8 +143,8 @@ export default function AdminDashboard() {
     const fetchAdminAnalytics = async () => {
       try {
         const [activityRes, recentRes] = await Promise.all([
-          fetch("http://localhost:5000/api/analytics/admin/activity"),
-          fetch("http://localhost:5000/api/analytics/admin/recent-activities"),
+          fetch(apiUrl("analytics/admin/activity")),
+          fetch(apiUrl("analytics/admin/recent-activities")),
         ]);
 
         const activityData = await activityRes.json();

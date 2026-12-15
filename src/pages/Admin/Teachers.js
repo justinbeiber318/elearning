@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { apiUrl } from "../../api";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 22 },
@@ -463,7 +464,7 @@ export default function AdminTeachers() {
 
   const fetchTeachers = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/users/mentors");
+      const res = await fetch(apiUrl("users/mentors"));
       const data = await res.json();
 
       if (!data.success) {
@@ -492,7 +493,7 @@ export default function AdminTeachers() {
     setDetailLoading(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/users/mentors/${teacher.id}`);
+      const res = await fetch(apiUrl(`users/mentors/${teacher.id}`));
       const data = await res.json();
 
       if (!data.success) {

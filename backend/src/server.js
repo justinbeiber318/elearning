@@ -18,8 +18,22 @@ const { ensurePredictionTable } = require("./services/riskPrediction.service");
 const { ensureLessonLearningSchema } = require("./services/lessonLearning.service");
 
 const app = express();
+const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.use(cors());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+  })
+);
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -75,13 +89,11 @@ async function startServer() {
     });
 
     app.listen(PORT, () => {
-      console.log(`Server dang chay tai http://localhost:${PORT}`);
+      console.log(`Server listening on port ${PORT}`);
     });
   } catch (err) {
     console.error("Loi ket noi PostgreSQL:", err.message);
+    process.exit(1);
   }
 }
-console.log(process.env.DB_HOST);
-console.log(process.env.DB_PORT);
-console.log(process.env.DB_NAME);
 startServer();

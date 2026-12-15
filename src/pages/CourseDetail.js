@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Header from "../components/public/PublicHeader";
 import CodePracticePanel from "../components/CodePracticePanel";
-
-const API_BASE_URL = "http://localhost:5000/api";
+import { apiUrl } from "../api";
 
 export default function CourseDetail() {
   const { id: courseSlug } = useParams();
@@ -28,7 +27,7 @@ export default function CourseDetail() {
       setActiveLessonDetails(null);
 
       try {
-        const coursesResponse = await fetch(`${API_BASE_URL}/courses`);
+        const coursesResponse = await fetch(apiUrl("courses"));
         const coursesData = await coursesResponse.json();
 
         if (!coursesResponse.ok || !coursesData.success) {
@@ -45,7 +44,7 @@ export default function CourseDetail() {
         }
 
         const lessonsResponse = await fetch(
-          `${API_BASE_URL}/lessons/course/${currentCourse.id}`
+          apiUrl(`lessons/course/${currentCourse.id}`)
         );
         const lessonsData = await lessonsResponse.json();
 
@@ -86,7 +85,7 @@ export default function CourseDetail() {
 
       try {
         const response = await fetch(
-          `${API_BASE_URL}/lessons/${activeLessonId}`
+          apiUrl(`lessons/${activeLessonId}`)
         );
         const data = await response.json();
 
