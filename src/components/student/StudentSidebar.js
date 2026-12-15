@@ -6,7 +6,6 @@ import {
   Award,
   User,
   CheckCircle,
-  Clock,
   Bell,
   Calendar,
   MessageSquare,

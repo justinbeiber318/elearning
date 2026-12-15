@@ -100,7 +100,7 @@ const mockQuizzes = [
   },
   {
     id: 'mock-q-2',
-    title: 'JavaScript: Array Methods',
+    title: 'JavaScript - Array Methods',
     course_title: 'JavaScript nâng cao',
     description: 'map/filter/reduce và các tình huống thường gặp.',
     duration_minutes: 18,
@@ -297,8 +297,6 @@ function QuizDetailModal({ quiz, takeMode, onClose }) {
     setAnswers({});
     setResult(null);
   }, [quiz.id, takeMode]);
-
-  const maxScore = questions.reduce((sum, q) => sum + (q.options?.some?.(() => true) ? 1 : 1), 0);
 
   const canTake = questions.length > 0 && questions.every((q) => Array.isArray(q.options) && q.options.length > 0);
   const currentQuestion = questions[currentIndex];

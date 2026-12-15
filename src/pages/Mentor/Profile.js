@@ -5,7 +5,6 @@ import {
   ShieldCheck,
   Briefcase,
   FileText,
-  Sparkles,
 } from "lucide-react";
 
 const fadeUp = {

@@ -12,7 +12,6 @@ import {
   Bar,
 } from "recharts";
 import {
-  BookOpen,
   Users,
   GraduationCap,
   DollarSign,
