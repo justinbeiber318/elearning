@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import LessonList from "../../components/common/display/LessonList";
 import CodePracticePanel from "../../components/CodePracticePanel";
+import LearningActivityGuide from "../../components/student/LearningActivityGuide";
 import { apiUrl } from "../../api";
 
 export default function LessonPage() {
@@ -106,6 +107,20 @@ export default function LessonPage() {
       : lesson?.content
       ? [{ id: "legacy-content", title: "Nội dung bài học", content: lesson.content }]
       : [];
+  const objectiveSection = sections.find((section) =>
+    section.title?.toLowerCase().includes("mục tiêu")
+  );
+  const lessonSections = sections.filter(
+    (section) => section.id !== objectiveSection?.id
+  );
+  const objectiveText = objectiveSection?.content
+    ?.replace(/^\s*Mục tiêu\s*:\s*/i, "")
+    .trim();
+  const practiceCases = lesson?.practice?.test_cases || [];
+  const activityTask = practiceCases
+    .map((testCase) => testCase.input_text)
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <DashboardLayout>
@@ -149,26 +164,13 @@ export default function LessonPage() {
               )}
             </header>
 
-            <section className="grid gap-4 rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-400/10 to-white/5 p-6 md:grid-cols-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-amber-300">Mục tiêu hoạt động</p>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  Sau bài học, người học có thể giải thích kiến thức trọng tâm và vận dụng vào bài thực hành.
-                </p>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-sky-300">Nhiệm vụ</p>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  Đọc học liệu, xem video, chạy thử code và hoàn thành bài thực hành.
-                </p>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-emerald-300">Sản phẩm đánh giá</p>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  Đoạn code đã chạy, kết quả test case và trạng thái hoàn thành bài học.
-                </p>
-              </div>
-            </section>
+            <LearningActivityGuide
+              objective={objectiveText}
+              task={activityTask}
+              hasVideo={Boolean(lesson.video_url)}
+              hasPractice={Boolean(lesson.practice)}
+              isSignedIn={Boolean(userId)}
+            />
 
             {lesson.video_url && (
               <video
@@ -181,9 +183,9 @@ export default function LessonPage() {
               </video>
             )}
 
-            {sections.length > 0 ? (
+            {lessonSections.length > 0 ? (
               <div className="space-y-4">
-                {sections.map((section) => (
+                {lessonSections.map((section) => (
                   <section
                     key={section.id}
                     className="rounded-2xl border border-white/10 bg-white/5 p-6"
