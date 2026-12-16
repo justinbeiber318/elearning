@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import DashboardLayout from "../../layouts/DashboardLayout";
 import LessonList from "../../components/common/display/LessonList";
 import CodePracticePanel from "../../components/CodePracticePanel";
 import LearningActivityGuide from "../../components/student/LearningActivityGuide";
@@ -123,7 +122,7 @@ export default function LessonPage() {
     .join("\n");
 
   return (
-    <DashboardLayout>
+    <>
       {loading ? (
         <p className="text-slate-300">Đang tải bài học...</p>
       ) : error && !lesson ? (
@@ -270,6 +269,6 @@ export default function LessonPage() {
           </main>
         </div>
       ) : null}
-    </DashboardLayout>
+    </>
   );
 }
