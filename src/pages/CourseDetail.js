@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Header from "../components/public/PublicHeader";
 import CodePracticePanel from "../components/CodePracticePanel";
+import LearningActivityGuide from "../components/student/LearningActivityGuide";
 import { apiUrl } from "../api";
 
 export default function CourseDetail() {
@@ -111,6 +112,23 @@ export default function CourseDetail() {
   const activeLesson = lessons.find((lesson) => lesson.id === activeLessonId);
   const previewVideo = course?.preview_video || "";
   const sections = activeLessonDetails?.sections || [];
+  const objectiveSection = sections.find((section) =>
+    section.title?.toLowerCase().includes("mục tiêu")
+  );
+  const lessonSections = sections.filter(
+    (section) => section.id !== objectiveSection?.id
+  );
+  const objectiveText = objectiveSection?.content
+    ?.replace(/^\s*Mục tiêu\s*:\s*/i, "")
+    .trim();
+  const practiceCases = activeLessonDetails?.practice?.test_cases || [];
+  const activityTask = practiceCases
+    .map((testCase) => testCase.input_text)
+    .filter(Boolean)
+    .join("\n");
+  const signedIn = Boolean(
+    JSON.parse(localStorage.getItem("user") || "null")?.id
+  );
 
   return (
     <>
@@ -271,9 +289,9 @@ export default function CourseDetail() {
                         </div>
                       )}
 
-                      {sections.length > 0 ? (
+                      {lessonSections.length > 0 ? (
                         <div className="mt-6 space-y-4">
-                          {sections.map((section) => (
+                          {lessonSections.map((section) => (
                             <section
                               key={section.id}
                               className="rounded-2xl border border-white/10 bg-white/5 p-6"
@@ -312,6 +330,14 @@ export default function CourseDetail() {
                             "Bài học chưa có nội dung."}
                         </p>
                       )}
+
+                      <LearningActivityGuide
+                        objective={objectiveText}
+                        task={activityTask}
+                        hasVideo={Boolean(activeLessonDetails.video_url)}
+                        hasPractice={Boolean(activeLessonDetails.practice)}
+                        isSignedIn={signedIn}
+                      />
 
                       <div className="mt-6">
                         <CodePracticePanel
